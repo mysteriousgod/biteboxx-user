@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'dart:collection';
+import 'dart:math' as math;
 
 class TrackingMapWidget extends StatefulWidget {
   final OrderModel? track;
@@ -26,6 +27,7 @@ class _TrackingMapWidgetState extends State<TrackingMapWidget> {
   GoogleMapController? _controller;
   bool _isLoading = true;
   Set<Marker> _markers = HashSet<Marker>();
+  Set<Polyline> _polylines = HashSet<Polyline>();
 
   @override
   void dispose() {
@@ -43,7 +45,15 @@ class _TrackingMapWidgetState extends State<TrackingMapWidget> {
       padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).cardColor,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 10,
+            spreadRadius: 1,
+            offset: const Offset(0, 3),
+          ),
+        ],
         borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
       ),
       child: widget.track!.deliveryMan != null ? Stack(
@@ -54,9 +64,12 @@ class _TrackingMapWidgetState extends State<TrackingMapWidget> {
               mapType: MapType.normal,
               initialCameraPosition: CameraPosition(target: LatLng(
                 double.parse(widget.track!.deliveryAddress!.latitude!), double.parse(widget.track!.deliveryAddress!.longitude!),
-              ), zoom: 16),
+              ), zoom: 16, tilt: 35.0),
               minMaxZoomPreference: const MinMaxZoomPreference(0, 16),
-              zoomControlsEnabled: true,
+              zoomControlsEnabled: false,
+              compassEnabled: false,
+              myLocationButtonEnabled: false,
+              polylines: _polylines,
               markers: _markers,
               onMapCreated: (GoogleMapController controller) {
                 _controller = controller;
@@ -113,6 +126,17 @@ class _TrackingMapWidgetState extends State<TrackingMapWidget> {
           rotation = 180;
         }
       }
+      if (deliveryMan != null && deliveryMan.lat != null && deliveryMan.lng != null && double.tryParse(deliveryMan.lat!) != null && double.tryParse(deliveryMan.lng!) != null) {
+        LatLng dPos = LatLng(double.parse(deliveryMan.lat!), double.parse(deliveryMan.lng!));
+        LatLng target = (addressModel != null && addressModel.latitude != null && double.tryParse(addressModel.latitude!) != null)
+            ? LatLng(double.parse(addressModel.latitude!), double.parse(addressModel.longitude!))
+            : (restaurant != null && restaurant.latitude != null && double.tryParse(restaurant.latitude!) != null)
+                ? LatLng(double.parse(restaurant.latitude!), double.parse(restaurant.longitude!))
+                : dPos;
+        if (dPos.latitude != target.latitude || dPos.longitude != target.longitude) {
+          rotation = _calculateBearing(dPos, target);
+        }
+      }
       LatLng centerBounds = LatLng(
         (bounds!.northeast.latitude + bounds.southwest.latitude)/2,
         (bounds.northeast.longitude + bounds.southwest.longitude)/2,
@@ -125,6 +149,7 @@ class _TrackingMapWidgetState extends State<TrackingMapWidget> {
 
       // Marker
       _markers = HashSet<Marker>();
+      _drawRoute(restaurant, deliveryMan, addressModel);
       addressModel != null ? _markers.add(Marker(
         markerId: const MarkerId('destination'),
         position: LatLng(double.parse(addressModel.latitude!), double.parse(addressModel.longitude!)),
@@ -153,12 +178,64 @@ class _TrackingMapWidgetState extends State<TrackingMapWidget> {
           snippet: deliveryMan.location,
         ),
         rotation: rotation,
+        flat: true,
+        anchor: const Offset(0.5, 0.5),
         icon: GetPlatform.isWeb ? BitmapDescriptor.defaultMarker : deliveryBoyImageData,
       )) : const SizedBox();
     }catch(_) {}
     setState(() {});
   }
 
+
+  double _calculateBearing(LatLng start, LatLng end) {
+    double lat1 = start.latitude * (math.pi / 180);
+    double lon1 = start.longitude * (math.pi / 180);
+    double lat2 = end.latitude * (math.pi / 180);
+    double lon2 = end.longitude * (math.pi / 180);
+    double dLon = lon2 - lon1;
+    double y = math.sin(dLon) * math.cos(lat2);
+    double x = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(dLon);
+    double bearing = math.atan2(y, x) * (180 / math.pi);
+    return (bearing + 360) % 360;
+  }
+
+  void _drawRoute(Restaurant? restaurant, DeliveryMan? deliveryMan, AddressModel? addressModel) {
+    try {
+      List<LatLng> points = [];
+      if (deliveryMan != null && deliveryMan.lat != null && deliveryMan.lng != null && double.tryParse(deliveryMan.lat!) != null && double.tryParse(deliveryMan.lng!) != null) {
+        points.add(LatLng(double.parse(deliveryMan.lat!), double.parse(deliveryMan.lng!)));
+      }
+      if (restaurant != null && restaurant.latitude != null && restaurant.longitude != null && double.tryParse(restaurant.latitude!) != null && double.tryParse(restaurant.longitude!) != null) {
+        points.add(LatLng(double.parse(restaurant.latitude!), double.parse(restaurant.longitude!)));
+      }
+      if (addressModel != null && addressModel.latitude != null && addressModel.longitude != null && double.tryParse(addressModel.latitude!) != null && double.tryParse(addressModel.longitude!) != null) {
+        points.add(LatLng(double.parse(addressModel.latitude!), double.parse(addressModel.longitude!)));
+      }
+
+      if (points.length >= 2) {
+        _polylines = {
+          Polyline(
+            polylineId: const PolylineId('route_shadow'),
+            points: points,
+            color: Colors.black.withOpacity(0.12),
+            width: 7,
+            jointType: JointType.round,
+            startCap: Cap.roundCap,
+            endCap: Cap.roundCap,
+          ),
+          Polyline(
+            polylineId: const PolylineId('route_main'),
+            points: points,
+            color: Theme.of(context).primaryColor,
+            width: 4,
+            jointType: JointType.round,
+            startCap: Cap.roundCap,
+            endCap: Cap.roundCap,
+          ),
+        };
+      }
+    } catch (_) {}
+  }
 
   Future<void> zoomToFit(GoogleMapController? controller, LatLngBounds? bounds, LatLng centerBounds, {double padding = 0.5}) async {
     bool keepZoomingOut = true;
@@ -171,6 +248,7 @@ class _TrackingMapWidgetState extends State<TrackingMapWidget> {
         controller.moveCamera(CameraUpdate.newCameraPosition(CameraPosition(
           target: centerBounds,
           zoom: zoomLevel,
+          tilt: 35.0,
         )));
         break;
       }
@@ -180,6 +258,7 @@ class _TrackingMapWidgetState extends State<TrackingMapWidget> {
         controller.moveCamera(CameraUpdate.newCameraPosition(CameraPosition(
           target: centerBounds,
           zoom: zoomLevel,
+          tilt: 35.0,
         )));
       }
     }

@@ -12,6 +12,7 @@ import 'package:stackfood_multivendor/features/address/domain/models/address_mod
 import 'package:stackfood_multivendor/features/location/screens/pick_map_screen.dart';
 import 'package:stackfood_multivendor/features/location/widgets/location_search_dialog.dart';
 import 'package:stackfood_multivendor/features/location/widgets/permission_dialog.dart';
+import 'package:stackfood_multivendor/features/location/widgets/uber_map_pin_widget.dart';
 import 'package:stackfood_multivendor/features/profile/controllers/profile_controller.dart';
 import 'package:stackfood_multivendor/features/splash/controllers/splash_controller.dart';
 import 'package:stackfood_multivendor/features/splash/controllers/theme_controller.dart';
@@ -255,7 +256,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
               locationController.loading ? const Center(child: CircularProgressIndicator()) : const SizedBox(),
               
               Center(
-                child: !locationController.loading ? Image.asset(Images.pickMarker, height: 50, width: 50) : const CircularProgressIndicator(),
+                child: UberMapPinWidget(loading: locationController.loading),
               ),
               
               Positioned(

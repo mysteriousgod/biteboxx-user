@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:expandable_bottom_sheet/expandable_bottom_sheet.dart';
 import 'package:geolocator/geolocator.dart';
@@ -41,6 +42,7 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
   GoogleMapController? _controller;
   bool _isLoading = true;
   Set<Marker> _markers = HashSet<Marker>();
+  Set<Polyline> _polylines = HashSet<Polyline>();
   Timer? _timer;
 
   void _loadData() async {
@@ -125,9 +127,13 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
             GoogleMap(
               initialCameraPosition: CameraPosition(target: LatLng(
                 double.parse(track.deliveryAddress!.latitude!), double.parse(track.deliveryAddress!.longitude!),
-              ), zoom: 16),
+              ), zoom: 16, tilt: 35.0),
               minMaxZoomPreference: const MinMaxZoomPreference(0, 16),
-              zoomControlsEnabled: true,
+              zoomControlsEnabled: false,
+              compassEnabled: false,
+              myLocationButtonEnabled: false,
+              polylines: _polylines,
+              padding: const EdgeInsets.only(bottom: 185, top: 40),
               markers: _markers,
               mapType: MapType.normal,
               onMapCreated: (GoogleMapController controller) {
@@ -166,7 +172,18 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
                 }),
                 child: Container(
                   padding: const EdgeInsets.all( Dimensions.paddingSizeSmall),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(50), color: Colors.white),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Theme.of(context).cardColor,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.12),
+                        blurRadius: 10,
+                        spreadRadius: 1,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
                   child: Icon(Icons.my_location_outlined, color: Theme.of(context).primaryColor, size: 25),
                 ),
               ),
@@ -229,6 +246,17 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
           rotation = 180;
         }
       }
+      if (deliveryMan != null && deliveryMan.lat != null && deliveryMan.lng != null && double.tryParse(deliveryMan.lat!) != null && double.tryParse(deliveryMan.lng!) != null) {
+        LatLng dPos = LatLng(double.parse(deliveryMan.lat!), double.parse(deliveryMan.lng!));
+        LatLng target = (addressModel != null && addressModel.latitude != null && double.tryParse(addressModel.latitude!) != null)
+            ? LatLng(double.parse(addressModel.latitude!), double.parse(addressModel.longitude!))
+            : (restaurant != null && restaurant.latitude != null && double.tryParse(restaurant.latitude!) != null)
+                ? LatLng(double.parse(restaurant.latitude!), double.parse(restaurant.longitude!))
+                : dPos;
+        if (dPos.latitude != target.latitude || dPos.longitude != target.longitude) {
+          rotation = _calculateBearing(dPos, target);
+        }
+      }
       LatLng centerBounds = LatLng(
         (bounds!.northeast.latitude + bounds.southwest.latitude)/2,
         (bounds.northeast.longitude + bounds.southwest.longitude)/2,
@@ -249,8 +277,21 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
         }
       }
 
+      if (deliveryMan != null && deliveryMan.lat != null && deliveryMan.lng != null && double.tryParse(deliveryMan.lat!) != null && double.tryParse(deliveryMan.lng!) != null) {
+        LatLng dPos = LatLng(double.parse(deliveryMan.lat!), double.parse(deliveryMan.lng!));
+        LatLng target = (addressModel != null && addressModel.latitude != null && double.tryParse(addressModel.latitude!) != null)
+            ? LatLng(double.parse(addressModel.latitude!), double.parse(addressModel.longitude!))
+            : (restaurant != null && restaurant.latitude != null && double.tryParse(restaurant.latitude!) != null)
+                ? LatLng(double.parse(restaurant.latitude!), double.parse(restaurant.longitude!))
+                : dPos;
+        if (dPos.latitude != target.latitude || dPos.longitude != target.longitude) {
+          rotation = _calculateBearing(dPos, target);
+        }
+      }
+
       // Marker
       _markers = HashSet<Marker>();
+      _drawRoute(restaurant, deliveryMan, addressModel);
 
       ///current location marker set
       if(currentAddress != null) {
@@ -300,6 +341,8 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
           snippet: deliveryMan.location,
         ),
         rotation: rotation,
+        flat: true,
+        anchor: const Offset(0.5, 0.5),
         icon: deliveryBoyImageData,
       )) : const SizedBox();
     }catch(_) {}
@@ -339,8 +382,21 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
         }
       }
 
+      if (deliveryMan != null && deliveryMan.lat != null && deliveryMan.lng != null && double.tryParse(deliveryMan.lat!) != null && double.tryParse(deliveryMan.lng!) != null) {
+        LatLng dPos = LatLng(double.parse(deliveryMan.lat!), double.parse(deliveryMan.lng!));
+        LatLng target = (addressModel != null && addressModel.latitude != null && double.tryParse(addressModel.latitude!) != null)
+            ? LatLng(double.parse(addressModel.latitude!), double.parse(addressModel.longitude!))
+            : (restaurant != null && restaurant.latitude != null && double.tryParse(restaurant.latitude!) != null)
+                ? LatLng(double.parse(restaurant.latitude!), double.parse(restaurant.longitude!))
+                : dPos;
+        if (dPos.latitude != target.latitude || dPos.longitude != target.longitude) {
+          rotation = _calculateBearing(dPos, target);
+        }
+      }
+
       // Marker
       _markers = HashSet<Marker>();
+      _drawRoute(restaurant, deliveryMan, addressModel);
 
       ///current location marker set
       if(currentAddress != null) {
@@ -390,12 +446,64 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
           snippet: deliveryMan.location,
         ),
         rotation: rotation,
+        flat: true,
+        anchor: const Offset(0.5, 0.5),
         icon: deliveryBoyImageData,
       )) : const SizedBox();
     }catch(_) {}
     setState(() {});
   }
 
+
+  double _calculateBearing(LatLng start, LatLng end) {
+    double lat1 = start.latitude * (math.pi / 180);
+    double lon1 = start.longitude * (math.pi / 180);
+    double lat2 = end.latitude * (math.pi / 180);
+    double lon2 = end.longitude * (math.pi / 180);
+    double dLon = lon2 - lon1;
+    double y = math.sin(dLon) * math.cos(lat2);
+    double x = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(dLon);
+    double bearing = math.atan2(y, x) * (180 / math.pi);
+    return (bearing + 360) % 360;
+  }
+
+  void _drawRoute(Restaurant? restaurant, DeliveryMan? deliveryMan, AddressModel? addressModel) {
+    try {
+      List<LatLng> points = [];
+      if (deliveryMan != null && deliveryMan.lat != null && deliveryMan.lng != null && double.tryParse(deliveryMan.lat!) != null && double.tryParse(deliveryMan.lng!) != null) {
+        points.add(LatLng(double.parse(deliveryMan.lat!), double.parse(deliveryMan.lng!)));
+      }
+      if (restaurant != null && restaurant.latitude != null && restaurant.longitude != null && double.tryParse(restaurant.latitude!) != null && double.tryParse(restaurant.longitude!) != null) {
+        points.add(LatLng(double.parse(restaurant.latitude!), double.parse(restaurant.longitude!)));
+      }
+      if (addressModel != null && addressModel.latitude != null && addressModel.longitude != null && double.tryParse(addressModel.latitude!) != null && double.tryParse(addressModel.longitude!) != null) {
+        points.add(LatLng(double.parse(addressModel.latitude!), double.parse(addressModel.longitude!)));
+      }
+
+      if (points.length >= 2) {
+        _polylines = {
+          Polyline(
+            polylineId: const PolylineId('route_shadow'),
+            points: points,
+            color: Colors.black.withOpacity(0.12),
+            width: 8,
+            jointType: JointType.round,
+            startCap: Cap.roundCap,
+            endCap: Cap.roundCap,
+          ),
+          Polyline(
+            polylineId: const PolylineId('route_main'),
+            points: points,
+            color: Theme.of(context).primaryColor,
+            width: 5,
+            jointType: JointType.round,
+            startCap: Cap.roundCap,
+            endCap: Cap.roundCap,
+          ),
+        };
+      }
+    } catch (_) {}
+  }
 
   Future<void> zoomToFit(GoogleMapController? controller, LatLngBounds? bounds, LatLng centerBounds, {double padding = 0.5}) async {
     bool keepZoomingOut = true;
@@ -408,6 +516,7 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
         controller.moveCamera(CameraUpdate.newCameraPosition(CameraPosition(
           target: centerBounds,
           zoom: zoomLevel,
+          tilt: 35.0,
         )));
         break;
       }
@@ -417,6 +526,7 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
         controller.moveCamera(CameraUpdate.newCameraPosition(CameraPosition(
           target: centerBounds,
           zoom: zoomLevel,
+          tilt: 35.0,
         )));
       }
     }

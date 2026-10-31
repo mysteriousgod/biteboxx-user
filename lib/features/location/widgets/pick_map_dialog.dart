@@ -4,6 +4,7 @@ import 'package:stackfood_multivendor/features/address/domain/models/address_mod
 import 'package:stackfood_multivendor/features/auth/controllers/auth_controller.dart';
 import 'package:stackfood_multivendor/features/location/controllers/location_controller.dart';
 import 'package:stackfood_multivendor/features/location/widgets/serach_location_widget.dart';
+import 'package:stackfood_multivendor/features/location/widgets/uber_map_pin_widget.dart';
 import 'package:stackfood_multivendor/helper/address_helper.dart';
 import 'package:stackfood_multivendor/helper/responsive_helper.dart';
 import 'package:stackfood_multivendor/util/dimensions.dart';
@@ -126,7 +127,7 @@ class _PickMapDialogState extends State<PickMapDialog> {
 
                         Center(child: !locationController.loading ? Padding(
                           padding: const EdgeInsets.only(bottom: 30.0),
-                          child: Image.asset(Images.newPickMarker, height: 50, width: 50),
+                          child: const UberMapPinWidget(),
                         ) : const CircularProgressIndicator()),
 
                         Positioned(
@@ -229,8 +230,8 @@ class _PickMapDialogState extends State<PickMapDialog> {
               },
             ),
 
-            Center(child: !locationController.loading ? Image.asset(Images.pickMarker, height: 50, width: 50)
-                : const CircularProgressIndicator()),
+            UberMapPinWidget(loading: locationController.loading),
+
 
             Positioned(
               top: Dimensions.paddingSizeLarge, left: Dimensions.paddingSizeSmall, right: Dimensions.paddingSizeSmall,
