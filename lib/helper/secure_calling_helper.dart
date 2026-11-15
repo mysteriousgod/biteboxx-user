@@ -17,7 +17,7 @@ class SecureCallingHelper {
     if (envUrl != null && envUrl.isNotEmpty) {
       return envUrl;
     }
-    return 'https://calling.biteboxx.com';
+    return 'https://biteboxx-calling-service.onrender.com';
   }
 
   /// Masks a phone number so user privacy is maintained on screen.
@@ -81,7 +81,6 @@ class _MaskedCallBottomSheet extends StatefulWidget {
 class _MaskedCallBottomSheetState extends State<_MaskedCallBottomSheet> {
   bool _isLoading = true;
   String? _virtualNumber;
-  String? _errorMessage;
 
   @override
   void initState() {
@@ -92,14 +91,13 @@ class _MaskedCallBottomSheetState extends State<_MaskedCallBottomSheet> {
   Future<void> _requestMaskedSession() async {
     setState(() {
       _isLoading = true;
-      _errorMessage = null;
     });
 
     final cPhone = widget.customerPhone?.replaceAll(RegExp(r'\s+'), '') ?? '';
     final dPhone = widget.targetPhone?.replaceAll(RegExp(r'\s+'), '') ?? '';
 
     try {
-      final uri = Uri.parse('${SecureCallingHelper.callingServiceUrl}/api/v1/call/initiate');
+      final uri = Uri.parse('${SecureCallingHelper.callingServiceUrl}/api/calls/initiate');
       final response = await http
           .post(
             uri,
@@ -147,6 +145,7 @@ class _MaskedCallBottomSheetState extends State<_MaskedCallBottomSheet> {
     if (_virtualNumber == null || _virtualNumber!.isEmpty) return;
     final telUri = 'tel:$_virtualNumber';
     if (await canLaunchUrlString(telUri)) {
+      if (!mounted) return;
       Navigator.of(context).pop();
       await launchUrlString(telUri, mode: LaunchMode.externalApplication);
     } else {
