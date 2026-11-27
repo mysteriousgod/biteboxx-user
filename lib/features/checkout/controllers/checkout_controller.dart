@@ -157,6 +157,16 @@ class CheckoutController extends GetxController implements GetxService {
   int _selectedInstruction = -1;
   int get selectedInstruction => _selectedInstruction;
 
+  bool _isContactless = false;
+  bool get isContactless => _isContactless;
+
+  void setContactless(bool value, {bool willUpdate = true}) {
+    _isContactless = value;
+    if (willUpdate) {
+      update();
+    }
+  }
+
   bool _canShowTimeSlot = false;
   bool get canShowTimeSlot => _canShowTimeSlot;
 
@@ -727,6 +737,8 @@ class CheckoutController extends GetxController implements GetxService {
     _subscriptionType = 'daily';
     _subscriptionRange = null;
     _isDmTipSave = false;
+    _isContactless = false;
+    _selectedInstruction = -1;
   }
 
   void toggleDmTipSave() {

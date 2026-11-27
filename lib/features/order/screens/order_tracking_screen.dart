@@ -191,7 +191,7 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
 
           ]),
 
-          persistentContentHeight: 170,
+          persistentContentHeight: 210,
           expandableContent: track.orderType == 'dine_in' ? DineInRestaurantsCardWidget(restaurant: track.restaurant!) : Padding(
             padding: const EdgeInsets.only(left: Dimensions.paddingSizeSmall, right: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeSmall),
             child: TrackDetailsView(track: track, callback: () async {

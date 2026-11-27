@@ -1,8 +1,11 @@
+import 'dart:async';
+
+import 'package:intl/intl.dart';
 import 'package:stackfood_multivendor/common/widgets/rating_bar_widget.dart';
 import 'package:stackfood_multivendor/features/auth/controllers/auth_controller.dart';
 import 'package:stackfood_multivendor/features/order/controllers/order_controller.dart';
 import 'package:stackfood_multivendor/features/order/domain/models/order_model.dart';
-import 'package:stackfood_multivendor/helper/date_converter.dart';
+import 'package:stackfood_multivendor/features/splash/controllers/splash_controller.dart';
 import 'package:stackfood_multivendor/util/dimensions.dart';
 import 'package:stackfood_multivendor/util/images.dart';
 import 'package:stackfood_multivendor/util/styles.dart';
@@ -17,13 +20,37 @@ import 'package:stackfood_multivendor/features/profile/controllers/profile_contr
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:get/get.dart';
 
-class TrackDetailsView extends StatelessWidget {
+class TrackDetailsView extends StatefulWidget {
   final OrderModel track;
   final Function callback;
   const TrackDetailsView({super.key, required this.track, required this.callback});
 
   @override
+  State<TrackDetailsView> createState() => _TrackDetailsViewState();
+}
+
+class _TrackDetailsViewState extends State<TrackDetailsView> {
+  Timer? _etaTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _etaTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _etaTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final OrderModel track = widget.track;
     double distance = 0;
     bool takeAway = track.orderType == 'take_away';
     if(track.deliveryMan != null) {
@@ -55,6 +82,8 @@ class TrackDetailsView extends StatelessWidget {
             ),
           ),
 
+          _buildTrackingHighlights(context, track),
+
         ]),
       ) : Column(children: [
 
@@ -77,6 +106,8 @@ class TrackDetailsView extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
         ),
+
+        _buildTrackingHighlights(context, track),
 
         Divider(color: Theme.of(context).disabledColor.withValues(alpha: 0.3), thickness: 1, height: 30),
 
@@ -232,7 +263,7 @@ class TrackDetailsView extends StatelessWidget {
               ])),
 
               Get.find<AuthController>().isLoggedIn() ? InkWell(
-                onTap: callback as void Function()?,
+                onTap: widget.callback as void Function()?,
                 child: Image.asset(Images.chatImageOrderDetails, height: 25, width: 25),
               ) : const SizedBox(),
               const SizedBox(width: Dimensions.paddingSizeLarge),
@@ -286,5 +317,214 @@ class TrackDetailsView extends StatelessWidget {
       return 'Canceled';
     }
     return (status ?? '').replaceAll('_', ' ').capitalizeFirst ?? '';
+  }
+
+  Widget _buildTrackingHighlights(BuildContext context, OrderModel track) {
+    final bool isTerminal = ['delivered', 'canceled', 'failed', 'refunded'].contains(track.orderStatus);
+    final bool showArrivalBanner = track.riderArrivedAt != null &&
+        track.riderArrivedAt!.isNotEmpty &&
+        track.orderStatus == 'picked_up';
+    final bool showOtp = (Get.find<SplashController>().configModel?.orderDeliveryVerification == true) &&
+        !(track.isContactless ?? false) &&
+        !isTerminal &&
+        track.otp != null &&
+        track.otp!.isNotEmpty;
+    final bool showContactless = track.isContactless == true;
+
+    DateTime? eta = _computeEta(track);
+    final int? remainingMinutes = eta != null ? (eta.difference(DateTime.now()).inSeconds / 60).ceil() : null;
+    final int prepExtended = track.prepExtendedMinutes ?? 0;
+
+    if (!showArrivalBanner && isTerminal && !showContactless) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      children: [
+        if (showArrivalBanner) ...[
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
+            decoration: BoxDecoration(
+              color: Colors.green.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              border: Border.all(color: Colors.green.withValues(alpha: 0.4)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.notifications_active_rounded, color: Colors.green, size: 20),
+                const SizedBox(width: Dimensions.paddingSizeSmall),
+                Expanded(
+                  child: Text(
+                    'Your delivery partner has arrived!',
+                    style: robotoBold.copyWith(color: Colors.green.shade800, fontSize: Dimensions.fontSizeDefault),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        if (!isTerminal && remainingMinutes != null) ...[
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Dimensions.paddingSizeSmall,
+            runSpacing: Dimensions.paddingSizeExtraSmall,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: 6),
+                decoration: BoxDecoration(
+                  color: (remainingMinutes < 0 ? Colors.orange : Theme.of(context).primaryColor).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.timer_outlined,
+                      size: 16,
+                      color: remainingMinutes < 0 ? Colors.orange.shade800 : Theme.of(context).primaryColor,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      remainingMinutes > 0
+                          ? 'Arriving in $remainingMinutes min'
+                          : (remainingMinutes == 0
+                              ? 'Arriving any moment'
+                              : 'Delayed by ${remainingMinutes.abs()} min'),
+                      style: robotoMedium.copyWith(
+                        fontSize: Dimensions.fontSizeSmall,
+                        color: remainingMinutes < 0 ? Colors.orange.shade800 : Theme.of(context).primaryColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (prepExtended > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+                  ),
+                  child: Text(
+                    '+$prepExtended min prep time',
+                    style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Colors.amber.shade900),
+                  ),
+                ),
+            ],
+          ),
+        ],
+
+        if (showOtp) ...[
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
+            decoration: BoxDecoration(
+              color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha: 0.25)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.lock_outline_rounded, size: 18, color: Theme.of(context).primaryColor),
+                    const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+                    Text(
+                      'Handover OTP',
+                      style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).primaryColor,
+                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                  ),
+                  child: Text(
+                    track.otp!,
+                    style: robotoBold.copyWith(
+                      fontSize: Dimensions.fontSizeDefault,
+                      color: Colors.white,
+                      letterSpacing: 3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        if (showContactless) ...[
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
+            decoration: BoxDecoration(
+              color: Colors.blue.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              border: Border.all(color: Colors.blue.withValues(alpha: 0.25)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.door_front_door_outlined, size: 18, color: Colors.blue.shade700),
+                const SizedBox(width: Dimensions.paddingSizeSmall),
+                Expanded(
+                  child: Text(
+                    'Contactless Delivery: Rider will leave at your door & upload a photo',
+                    style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Colors.blue.shade800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  DateTime? _computeEta(OrderModel track) {
+    final DateTime? explicitEta = _parseDateTime(track.estimatedDeliveryAt);
+    if (explicitEta != null) {
+      return explicitEta;
+    }
+    final DateTime? created = _parseDateTime(track.createdAt);
+    if (created == null) {
+      return null;
+    }
+    int minutes = (track.processingTime != null && track.processingTime! > 0)
+        ? track.processingTime!
+        : _parseDeliveryMinutes(track.restaurant?.deliveryTime);
+    if ((track.prepExtendedMinutes ?? 0) > 0) {
+      minutes += track.prepExtendedMinutes!;
+    }
+    return created.add(Duration(minutes: minutes));
+  }
+
+  int _parseDeliveryMinutes(String? deliveryTime) {
+    if (deliveryTime == null || deliveryTime.trim().isEmpty) return 30;
+    final matches = RegExp(r'\d+').allMatches(deliveryTime).map((m) => int.tryParse(m.group(0)!)).whereType<int>().toList();
+    if (matches.isEmpty) return 30;
+    return matches.last;
+  }
+
+  DateTime? _parseDateTime(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    try {
+      final parsed = DateTime.tryParse(raw.trim());
+      if (parsed != null) {
+        return raw.contains('Z') || raw.contains('+') ? parsed.toLocal() : parsed;
+      }
+      return DateFormat('yyyy-MM-dd HH:mm:ss').tryParse(raw.trim());
+    } catch (_) {
+      return null;
+    }
   }
 }

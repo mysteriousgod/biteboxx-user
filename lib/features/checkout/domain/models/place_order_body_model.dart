@@ -41,6 +41,8 @@ class PlaceOrderBodyModel {
   String? _guestEmail;
   double? _extraPackagingAmount;
   double? _bringChangeAmount;
+  bool? _isContactless;
+  String? _handoverInstructions;
 
   PlaceOrderBodyModel({
     required List<OnlineCart> cart,
@@ -81,6 +83,8 @@ class PlaceOrderBodyModel {
     String? guestEmail,
     double? extraPackagingAmount,
     double? bringChangeAmount,
+    bool? isContactless,
+    String? handoverInstructions,
   }) {
     _cart = cart;
     _couponDiscountAmount = couponDiscountAmount;
@@ -120,6 +124,8 @@ class PlaceOrderBodyModel {
     _guestEmail = guestEmail;
     _extraPackagingAmount = extraPackagingAmount;
     _bringChangeAmount = bringChangeAmount;
+    _isContactless = isContactless;
+    _handoverInstructions = handoverInstructions;
   }
 
   List<OnlineCart>? get cart => _cart;
@@ -159,6 +165,8 @@ class PlaceOrderBodyModel {
   String? get guestEmail => _guestEmail;
   double? get extraPackagingAmount => _extraPackagingAmount;
   double? get bringChangeAmount => _bringChangeAmount;
+  bool? get isContactless => _isContactless;
+  String? get handoverInstructions => _handoverInstructions;
 
   PlaceOrderBodyModel.fromJson(Map<String, dynamic> json) {
     if (json['cart'] != null) {
@@ -215,6 +223,10 @@ class PlaceOrderBodyModel {
     _guestEmail = json['contact_person_email'];
     _extraPackagingAmount = json['extra_packaging_amount'] != null ? double.parse(json['extra_packaging_amount'].toString()) : null;
     _bringChangeAmount = json['bring_change_amount'] != null ? double.parse(json['bring_change_amount'].toString()) : null;
+    _isContactless = json['is_contactless'] != null
+        ? (json['is_contactless'] == true || json['is_contactless'] == 1 || json['is_contactless'] == '1')
+        : null;
+    _handoverInstructions = json['handover_instructions'];
   }
 
   Map<String, dynamic> toJson() {
@@ -268,6 +280,12 @@ class PlaceOrderBodyModel {
     data['extra_packaging_amount'] = _extraPackagingAmount.toString();
     if(_bringChangeAmount != null) {
       data['bring_change_amount'] = _bringChangeAmount.toString();
+    }
+    if (_isContactless != null) {
+      data['is_contactless'] = _isContactless! ? 1 : 0;
+    }
+    if (_handoverInstructions != null && _handoverInstructions!.isNotEmpty) {
+      data['handover_instructions'] = _handoverInstructions;
     }
     return data;
   }

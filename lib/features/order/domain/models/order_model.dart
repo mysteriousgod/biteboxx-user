@@ -88,6 +88,11 @@ class OrderModel {
   double? referrerBonusAmount;
   OrderReference? orderReference;
   double? bringChangeAmount;
+  bool? isContactless;
+  String? handoverInstructions;
+  String? estimatedDeliveryAt;
+  String? riderArrivedAt;
+  int? prepExtendedMinutes;
 
   OrderModel({
     this.id,
@@ -144,6 +149,11 @@ class OrderModel {
     this.referrerBonusAmount,
     this.orderReference,
     this.bringChangeAmount,
+    this.isContactless,
+    this.handoverInstructions,
+    this.estimatedDeliveryAt,
+    this.riderArrivedAt,
+    this.prepExtendedMinutes,
   });
 
   OrderModel.fromJson(Map<String, dynamic> json) {
@@ -218,6 +228,15 @@ class OrderModel {
         ? OrderReference.fromJson(json['order_reference'])
         : null;
     bringChangeAmount = json['bring_change_amount']?.toDouble();
+    isContactless = json['is_contactless'] != null
+        ? (json['is_contactless'] == true || json['is_contactless'] == 1 || json['is_contactless'] == '1')
+        : null;
+    handoverInstructions = json['handover_instructions'];
+    estimatedDeliveryAt = json['estimated_delivery_at'];
+    riderArrivedAt = json['rider_arrived_at'];
+    prepExtendedMinutes = json['prep_extended_minutes'] != null
+        ? int.tryParse(json['prep_extended_minutes'].toString())
+        : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -289,6 +308,11 @@ class OrderModel {
       data['order_reference'] = orderReference!.toJson();
     }
     data['bring_change_amount'] = bringChangeAmount;
+    data['is_contactless'] = isContactless;
+    data['handover_instructions'] = handoverInstructions;
+    data['estimated_delivery_at'] = estimatedDeliveryAt;
+    data['rider_arrived_at'] = riderArrivedAt;
+    data['prep_extended_minutes'] = prepExtendedMinutes;
     return data;
   }
 }

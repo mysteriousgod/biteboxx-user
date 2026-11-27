@@ -247,6 +247,10 @@ class TopSectionWidget extends StatelessWidget {
             SizedBox(height: isDesktop ? Dimensions.paddingSizeDefault : 0),
           ]),
         ) : const SizedBox(),
+        if (checkoutController.restaurant != null && checkoutController.orderType != 'dine_in') ...[
+          const SizedBox(height: Dimensions.paddingSizeSmall),
+          _buildEstimatedDeliveryBanner(context, checkoutController, isDesktop),
+        ],
         const SizedBox(height: Dimensions.paddingSizeSmall),
 
         ///Dine in Estimated Arrival Time
@@ -305,5 +309,62 @@ class TopSectionWidget extends StatelessWidget {
 
       ]);
     });
+  }
+
+  Widget _buildEstimatedDeliveryBanner(BuildContext context, CheckoutController checkoutController, bool isDesktop) {
+    final bool isTakeAway = checkoutController.orderType == 'take_away';
+    final bool isScheduled = (checkoutController.restaurant?.scheduleOrder ?? false) &&
+        (checkoutController.selectedDateSlot != 0 || (checkoutController.selectedTimeSlot != null && checkoutController.selectedTimeSlot != 0)) &&
+        checkoutController.preferableTime.isNotEmpty &&
+        checkoutController.preferableTime != 'Not Available';
+
+    String etaText;
+    if (isScheduled) {
+      etaText = '${isTakeAway ? 'Scheduled pickup' : 'Scheduled delivery'}: ${checkoutController.preferableTime}';
+    } else {
+      final rawTime = checkoutController.restaurant?.deliveryTime?.trim() ?? '';
+      String formattedTime;
+      if (rawTime.isEmpty) {
+        formattedTime = '25 - 35 mins';
+      } else if (rawTime.toLowerCase().contains('min')) {
+        formattedTime = rawTime;
+      } else {
+        formattedTime = '${rawTime.replaceAll('-', ' - ')} mins';
+      }
+      etaText = '${isTakeAway ? 'Estimated pickup' : 'Estimated delivery'}: $formattedTime';
+    }
+
+    return Container(
+      width: context.width,
+      margin: EdgeInsets.symmetric(horizontal: isDesktop ? 0 : Dimensions.fontSizeDefault),
+      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall + 2),
+      decoration: BoxDecoration(
+        color: Theme.of(context).primaryColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Theme.of(context).primaryColor.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.access_time_filled_rounded, size: 18, color: Theme.of(context).primaryColor),
+          ),
+          const SizedBox(width: Dimensions.paddingSizeSmall),
+          Expanded(
+            child: Text(
+              etaText,
+              style: robotoMedium.copyWith(
+                fontSize: Dimensions.fontSizeDefault,
+                color: Theme.of(context).textTheme.bodyLarge?.color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

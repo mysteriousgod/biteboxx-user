@@ -12,6 +12,7 @@ import 'package:stackfood_multivendor/features/auth/controllers/auth_controller.
 import 'package:stackfood_multivendor/features/location/controllers/location_controller.dart';
 import 'package:stackfood_multivendor/helper/price_converter.dart';
 import 'package:stackfood_multivendor/helper/responsive_helper.dart';
+import 'package:stackfood_multivendor/util/app_constants.dart';
 import 'package:stackfood_multivendor/util/dimensions.dart';
 import 'package:stackfood_multivendor/util/styles.dart';
 import 'package:stackfood_multivendor/common/widgets/custom_text_field_widget.dart';
@@ -94,12 +95,26 @@ class BottomSectionWidget extends StatelessWidget {
 
         isDesktop ? Padding(
           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-          child: pricingView(context, isDesktop),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (checkoutController.orderType == 'delivery') ...[
+                _handoverPreferencesSection(context),
+                const SizedBox(height: Dimensions.paddingSizeDefault),
+              ],
+              pricingView(context, isDesktop),
+            ],
+          ),
         ) : const SizedBox(),
 
         !isDesktop ? Padding(
           padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault, horizontal: Dimensions.paddingSizeDefault),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+            if (checkoutController.orderType == 'delivery') ...[
+              _handoverPreferencesSection(context),
+              const SizedBox(height: Dimensions.paddingSizeDefault),
+            ],
 
             Text('additional_note'.tr, style: robotoMedium),
             const SizedBox(height: Dimensions.paddingSizeSmall),
@@ -162,6 +177,74 @@ class BottomSectionWidget extends StatelessWidget {
 
         ) : const SizedBox(),
       ]),
+    );
+  }
+
+  Widget _handoverPreferencesSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            border: Border.all(
+              color: checkoutController.isContactless
+                  ? Theme.of(context).primaryColor.withValues(alpha: 0.5)
+                  : Theme.of(context).disabledColor.withValues(alpha: 0.2),
+            ),
+            boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.08), spreadRadius: 1, blurRadius: 8, offset: const Offset(0, 1))],
+          ),
+          child: SwitchListTile(
+            value: checkoutController.isContactless,
+            onChanged: (value) => checkoutController.setContactless(value),
+            activeThumbColor: Theme.of(context).primaryColor,
+            contentPadding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: 2),
+            secondary: Icon(
+              Icons.door_front_door_outlined,
+              color: checkoutController.isContactless ? Theme.of(context).primaryColor : Theme.of(context).hintColor,
+            ),
+            title: Text(
+              'Leave at door (Contactless delivery)',
+              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
+            ),
+            subtitle: Text(
+              'Rider will leave your order at the door and upload a photo',
+              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).hintColor),
+            ),
+          ),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+        Text('Delivery Instructions', style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
+        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        Wrap(
+          spacing: Dimensions.paddingSizeSmall,
+          runSpacing: Dimensions.paddingSizeExtraSmall,
+          children: List.generate(AppConstants.deliveryInstructionList.length, (index) {
+            final bool isSelected = checkoutController.selectedInstruction == index;
+            return ChoiceChip(
+              label: Text(
+                AppConstants.deliveryInstructionList[index].tr,
+                style: robotoRegular.copyWith(
+                  fontSize: Dimensions.fontSizeSmall,
+                  color: isSelected ? Colors.white : Theme.of(context).textTheme.bodyLarge?.color,
+                ),
+              ),
+              selected: isSelected,
+              selectedColor: Theme.of(context).primaryColor,
+              backgroundColor: Theme.of(context).cardColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                side: BorderSide(
+                  color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).disabledColor.withValues(alpha: 0.3),
+                ),
+              ),
+              onSelected: (_) => checkoutController.setInstruction(index),
+            );
+          }),
+        ),
+      ],
     );
   }
 

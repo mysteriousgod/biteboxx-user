@@ -333,12 +333,79 @@ class OrderInfoSection extends StatelessWidget {
               ]) : const SizedBox(),
               order.scheduled == 1 ? const Divider(height: Dimensions.paddingSizeLarge) : const SizedBox(),
 
-              (Get.find<SplashController>().configModel!.orderDeliveryVerification! && !delivered) ? Row(children: [
+              (Get.find<SplashController>().configModel!.orderDeliveryVerification! && !delivered && !(order.isContactless ?? false) && order.otp != null) ? Row(children: [
                 Text('${order.orderType == 'delivery' ? 'delivery_verification_code'.tr : 'order_verification_code'.tr}:', style: robotoRegular),
                 const Expanded(child: SizedBox()),
                 Text(order.otp!, style: robotoMedium),
               ]) : const SizedBox(),
-              (Get.find<SplashController>().configModel!.orderDeliveryVerification! && !delivered) ? const Divider(height: Dimensions.paddingSizeLarge) : const SizedBox(),
+              (Get.find<SplashController>().configModel!.orderDeliveryVerification! && !delivered && !(order.isContactless ?? false) && order.otp != null) ? const Divider(height: Dimensions.paddingSizeLarge) : const SizedBox(),
+
+              if (order.processingTime != null && order.processingTime! > 0) ...[
+                Row(children: [
+                  Text('Kitchen Prep Time:', style: robotoRegular),
+                  const Expanded(child: SizedBox()),
+                  Text(
+                    '${order.processingTime} mins${(order.prepExtendedMinutes ?? 0) > 0 ? ' (+${order.prepExtendedMinutes} min)' : ''}',
+                    style: robotoMedium,
+                  ),
+                ]),
+                const Divider(height: Dimensions.paddingSizeLarge),
+              ],
+
+              if (order.estimatedDeliveryAt != null && order.estimatedDeliveryAt!.isNotEmpty) ...[
+                Row(children: [
+                  Text('Estimated Delivery:', style: robotoRegular),
+                  const Expanded(child: SizedBox()),
+                  Text(
+                    _formatOrderTimestamp(order.estimatedDeliveryAt!),
+                    style: robotoMedium,
+                  ),
+                ]),
+                const Divider(height: Dimensions.paddingSizeLarge),
+              ],
+
+              if (order.riderArrivedAt != null && order.riderArrivedAt!.isNotEmpty) ...[
+                Row(children: [
+                  Text('Delivery Partner Status:', style: robotoRegular),
+                  const Expanded(child: SizedBox()),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                    ),
+                    child: Text(
+                      'Arrived (${_formatOrderTimestamp(order.riderArrivedAt!)})',
+                      style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Colors.green.shade800),
+                    ),
+                  ),
+                ]),
+                const Divider(height: Dimensions.paddingSizeLarge),
+              ],
+
+              if (order.isContactless == true) ...[
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall + 2),
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                    border: Border.all(color: Colors.blue.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(children: [
+                    Icon(Icons.door_front_door_outlined, size: 16, color: Colors.blue.shade700),
+                    const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+                    Expanded(
+                      child: Text(
+                        'Contactless Delivery: Rider will leave at your door & upload a photo',
+                        style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Colors.blue.shade800),
+                      ),
+                    ),
+                  ]),
+                ),
+                const Divider(height: Dimensions.paddingSizeLarge),
+              ],
 
               Row(children: [
                 Text(order.orderType!.tr, style: robotoRegular),
@@ -1377,6 +1444,19 @@ String _getOrderStatusSubtitle(String? status, bool takeAway) {
     return 'This order has been canceled';
   }
   return '';
+}
+
+String _formatOrderTimestamp(String raw) {
+  try {
+    final parsed = DateTime.tryParse(raw.trim());
+    if (parsed != null) {
+      final local = (raw.contains('Z') || raw.contains('+')) ? parsed.toLocal() : parsed;
+      return DateConverter.dateToTimeOnly(local);
+    }
+    return DateConverter.dateTimeStringToFormattedTime(raw);
+  } catch (_) {
+    return raw;
+  }
 }
 
 void openDialog(BuildContext context, String imageUrl) => showDialog(

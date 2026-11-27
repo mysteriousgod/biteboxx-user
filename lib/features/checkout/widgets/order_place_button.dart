@@ -415,6 +415,15 @@ class OrderPlaceButton extends StatelessWidget {
       subscriptionEndAt: checkoutController.subscriptionOrder ? DateConverter.dateToDateAndTime(checkoutController.subscriptionRange!.end) : '',
       unavailableItemNote: Get.find<CartController>().notAvailableIndex != -1 ? Get.find<CartController>().notAvailableList[Get.find<CartController>().notAvailableIndex] : '',
       deliveryInstruction: checkoutController.selectedInstruction != -1 ? AppConstants.deliveryInstructionList[checkoutController.selectedInstruction] : '',
+      isContactless: checkoutController.orderType == 'delivery' ? checkoutController.isContactless : false,
+      handoverInstructions: checkoutController.orderType == 'delivery'
+          ? [
+              if (checkoutController.selectedInstruction != -1)
+                AppConstants.deliveryInstructionList[checkoutController.selectedInstruction],
+              if (checkoutController.noteController.text.trim().isNotEmpty)
+                checkoutController.noteController.text.trim(),
+            ].join(' - ')
+          : null,
       partialPayment: checkoutController.isPartialPay ? 1 : 0, guestId: isGuestLogIn ? int.parse(Get.find<AuthController>().getGuestId()) : 0,
       isBuyNow: fromCart ? 0 : 1, guestEmail: isGuestLogIn ? finalAddress?.email : null,
       extraPackagingAmount: extraPackagingAmount, bringChangeAmount: checkoutController.paymentMethodIndex == 0 && checkoutController.exchangeAmount > 0 ? checkoutController.exchangeAmount : null,
