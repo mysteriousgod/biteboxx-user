@@ -140,10 +140,10 @@ class _OnlineCallScreenState extends State<OnlineCallScreen> {
       _peerConnection!.onIceCandidate = (RTCIceCandidate candidate) {
         if (candidate.candidate == null) return;
         _sendSignalingMessage({
-          'type': 'candidate',
+          'type': 'ice-candidate',
           'roomId': _effectiveRoomId,
           'orderId': widget.orderId,
-          'candidate': {
+          'payload': {
             'candidate': candidate.candidate,
             'sdpMid': candidate.sdpMid,
             'sdpMLineIndex': candidate.sdpMLineIndex,
@@ -256,6 +256,11 @@ class _OnlineCallScreenState extends State<OnlineCallScreen> {
         final dynamic offerPayload = data['payload'] ?? data['offer'] ?? data;
         final String? sdp = (offerPayload is Map ? offerPayload['sdp']?.toString() : null) ?? data['sdp']?.toString();
         if (sdp == null || _peerConnection == null) return;
+        final fromRole = data['fromRole']?.toString() ?? '';
+        if (_peerConnection!.signalingState == RTCSignalingState.RTCSignalingStateHaveLocalOffer) {
+          if (widget.callerRole.compareTo(fromRole) < 0) return;
+          await _peerConnection!.setLocalDescription(RTCSessionDescription('', 'rollback'));
+        }
         if (mounted) {
           setState(() => _statusText = 'Connecting');
         }
@@ -327,6 +332,7 @@ class _OnlineCallScreenState extends State<OnlineCallScreen> {
         'type': 'offer',
         'roomId': _effectiveRoomId,
         'orderId': widget.orderId,
+        'payload': {'sdp': offer.sdp, 'type': 'offer'},
         'sdp': offer.sdp,
       });
     } catch (e) {
