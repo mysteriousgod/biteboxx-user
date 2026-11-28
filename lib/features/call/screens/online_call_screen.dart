@@ -37,6 +37,16 @@ class _OnlineCallScreenState extends State<OnlineCallScreen> {
     'iceServers': [
       {'urls': 'stun:stun.l.google.com:19302'},
       {'urls': 'stun:stun1.l.google.com:19302'},
+      {
+        'urls': 'turn:openrelay.metered.ca:80',
+        'username': 'openrelayproject',
+        'credential': 'openrelayproject',
+      },
+      {
+        'urls': 'turn:openrelay.metered.ca:443?transport=tcp',
+        'username': 'openrelayproject',
+        'credential': 'openrelayproject',
+      },
     ],
   };
 
@@ -177,7 +187,7 @@ class _OnlineCallScreenState extends State<OnlineCallScreen> {
 
   Future<void> _connectWebSocket() async {
     try {
-      _webSocket = await WebSocket.connect(_wsUrl).timeout(const Duration(seconds: 12));
+      _webSocket = await WebSocket.connect(_wsUrl).timeout(const Duration(seconds: 45));
       if (_isDisposed) {
         await _webSocket?.close();
         return;
