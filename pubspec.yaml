@@ -67,6 +67,7 @@ dependencies:
   drift_flutter: ^0.2.5
   flutter_dotenv: ^6.0.0
   audioplayers: ^6.5.1
+  flutter_webrtc: ^0.12.12+hotfix.1
 
 dev_dependencies:
   flutter_test:

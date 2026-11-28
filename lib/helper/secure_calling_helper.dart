@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
-import 'package:url_launcher/url_launcher_string.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:stackfood_multivendor/common/widgets/custom_button_widget.dart';
 import 'package:stackfood_multivendor/common/widgets/custom_snackbar_widget.dart';
+import 'package:stackfood_multivendor/features/auth/controllers/auth_controller.dart';
+import 'package:stackfood_multivendor/features/call/screens/online_call_screen.dart';
+import 'package:stackfood_multivendor/util/app_constants.dart';
 import 'package:stackfood_multivendor/util/dimensions.dart';
 import 'package:stackfood_multivendor/util/styles.dart';
 
@@ -79,77 +82,75 @@ class _MaskedCallBottomSheet extends StatefulWidget {
 }
 
 class _MaskedCallBottomSheetState extends State<_MaskedCallBottomSheet> {
-  bool _isLoading = true;
-  String? _virtualNumber;
+  bool _isStarting = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _requestMaskedSession();
+  String _resolveTargetRole() {
+    final lower = widget.targetName.toLowerCase();
+    if (lower.contains('restaurant') || lower.contains('kitchen') || lower.contains('hotel')) {
+      return 'restaurant';
+    }
+    return 'delivery_man';
   }
 
-  Future<void> _requestMaskedSession() async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    final cPhone = widget.customerPhone?.replaceAll(RegExp(r'\s+'), '') ?? '';
-    final dPhone = widget.targetPhone?.replaceAll(RegExp(r'\s+'), '') ?? '';
+  Future<void> _startOnlineCall() async {
+    if (_isStarting) return;
+    setState(() => _isStarting = true);
 
     try {
-      final uri = Uri.parse('${SecureCallingHelper.callingServiceUrl}/api/calls/initiate');
-      final response = await http
-          .post(
-            uri,
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'orderId': widget.orderId,
-              'customerPhone': cPhone.isNotEmpty ? cPhone : '+910000000000',
-              'deliveryPhone': dPhone.isNotEmpty ? dPhone : '+910000000000',
-              'callerRole': widget.callerRole,
-              'preferredMethod': 'pstn_masking',
-            }),
-          )
-          .timeout(const Duration(seconds: 8));
+      final micStatus = await Permission.microphone.request();
+      if (!micStatus.isGranted) {
+        if (mounted) {
+          setState(() => _isStarting = false);
+          showCustomSnackBar('Microphone permission is required for online calling');
+        }
+        return;
+      }
 
-      if (response.statusCode == 200) {
-        final body = jsonDecode(response.body);
-        if (body['success'] == true && body['data'] != null) {
-          final data = body['data'];
-          setState(() {
-            _virtualNumber = data['virtualNumberToDial'] ?? '+918047123456';
-            _isLoading = false;
-          });
-          return;
+      // Best-effort push notification to ring the target party
+      try {
+        final String token = Get.isRegistered<AuthController>()
+            ? Get.find<AuthController>().getUserToken()
+            : '';
+        final headers = <String, String>{
+          'Content-Type': 'application/json',
+          if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+        };
+        await http
+            .post(
+              Uri.parse('${AppConstants.baseUrl}/api/v1/call/notify'),
+              headers: headers,
+              body: jsonEncode({
+                'order_id': widget.orderId,
+                'room_id': widget.orderId,
+                'caller_role': widget.callerRole,
+                'target_role': _resolveTargetRole(),
+                'target_name': widget.targetName,
+              }),
+            )
+            .timeout(const Duration(seconds: 5));
+      } catch (e) {
+        if (kDebugMode) {
+          print('[SecureCallingHelper] Call notify best-effort error: $e');
         }
       }
 
-      // If calling service is not ready, provide virtual line fallback
-      setState(() {
-        _virtualNumber = '+918047123456';
-        _isLoading = false;
-      });
-    } catch (e) {
-      if (kDebugMode) {
-        print('[SecureCallingHelper] Calling service connection error: $e');
-      }
-      // Graceful virtual fallback so call doesn't fail
-      setState(() {
-        _virtualNumber = '+918047123456';
-        _isLoading = false;
-      });
-    }
-  }
-
-  Future<void> _dialVirtualNumber() async {
-    if (_virtualNumber == null || _virtualNumber!.isEmpty) return;
-    final telUri = 'tel:$_virtualNumber';
-    if (await canLaunchUrlString(telUri)) {
       if (!mounted) return;
       Navigator.of(context).pop();
-      await launchUrlString(telUri, mode: LaunchMode.externalApplication);
-    } else {
-      showCustomSnackBar('cannot_make_call'.tr);
+      Get.to(
+        () => OnlineCallScreen(
+          orderId: widget.orderId,
+          targetName: widget.targetName,
+          callerRole: widget.callerRole,
+        ),
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('[SecureCallingHelper] Start online call error: $e');
+      }
+      if (mounted) {
+        setState(() => _isStarting = false);
+        showCustomSnackBar('cannot_make_call'.tr);
+      }
     }
   }
 
@@ -270,7 +271,7 @@ class _MaskedCallBottomSheetState extends State<_MaskedCallBottomSheet> {
             const SizedBox(height: Dimensions.paddingSizeExtraLarge),
 
             // Action Button
-            if (_isLoading)
+            if (_isStarting)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
                 child: Row(
@@ -278,15 +279,15 @@ class _MaskedCallBottomSheetState extends State<_MaskedCallBottomSheet> {
                   children: [
                     SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                     SizedBox(width: 12),
-                    Text('Securing protected call line...'),
+                    Text('Connecting online audio call...'),
                   ],
                 ),
               )
             else
               CustomButtonWidget(
-                buttonText: 'Call via Masked Line',
+                buttonText: 'Start Online Audio Call',
                 icon: Icons.phone_in_talk,
-                onPressed: _dialVirtualNumber,
+                onPressed: _startOnlineCall,
               ),
 
             const SizedBox(height: Dimensions.paddingSizeSmall),

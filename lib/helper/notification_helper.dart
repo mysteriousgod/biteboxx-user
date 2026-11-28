@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:stackfood_multivendor/common/widgets/demo_reset_dialog_widget.dart';
 import 'package:stackfood_multivendor/features/auth/controllers/auth_controller.dart';
+import 'package:stackfood_multivendor/features/call/screens/online_call_screen.dart';
 import 'package:stackfood_multivendor/features/chat/controllers/chat_controller.dart';
 import 'package:stackfood_multivendor/features/dashboard/screens/dashboard_screen.dart';
 import 'package:stackfood_multivendor/features/notification/controllers/notification_controller.dart';
@@ -44,6 +45,12 @@ class NotificationHelper {
             Get.toNamed(RouteHelper.getSignInRoute(RouteHelper.notification));
           }else if(payload.notificationType == NotificationType.add_fund || payload.notificationType == NotificationType.referral_earn || payload.notificationType == NotificationType.CashBack){
             Get.toNamed(RouteHelper.getWalletRoute(fromNotification: true));
+          }else if(payload.notificationType == NotificationType.incoming_call){
+            Get.to(() => OnlineCallScreen(
+              orderId: (payload.orderId ?? 0).toString(),
+              targetName: (payload.name != null && payload.name!.isNotEmpty) ? payload.name! : 'Biteboxx Caller',
+              isIncoming: true,
+            ));
           }else{
             Get.toNamed(RouteHelper.getNotificationRoute(fromNotification: true));
           }
@@ -88,6 +95,16 @@ class NotificationHelper {
         }
       }else if(message.data['type'] == 'maintenance'){
       }else if(message.data['type'] == AppConstants.demoResetTopic){
+      }else if(message.data['type'] == 'incoming_call'){
+        final String orderId = (message.data['order_id'] ?? message.data['room_id'] ?? '0').toString();
+        final String callerName = (message.data['caller_name'] ?? message.data['title'] ?? 'Biteboxx Caller').toString();
+        final String? roomId = message.data['room_id']?.toString();
+        Get.to(() => OnlineCallScreen(
+          orderId: orderId,
+          targetName: callerName,
+          isIncoming: true,
+          roomId: roomId,
+        ));
       }else {
         NotificationHelper.showNotification(message, flutterLocalNotificationsPlugin);
         if(Get.find<AuthController>().isLoggedIn()) {
@@ -110,6 +127,16 @@ class NotificationHelper {
             Get.toNamed(RouteHelper.getSignInRoute(RouteHelper.notification));
           }else if(notificationBody.notificationType == NotificationType.add_fund || notificationBody.notificationType == NotificationType.referral_earn || notificationBody.notificationType == NotificationType.CashBack){
             Get.toNamed(RouteHelper.getWalletRoute(fromNotification: true));
+          }else if(notificationBody.notificationType == NotificationType.incoming_call){
+            final String orderId = (message.data['order_id'] ?? message.data['room_id'] ?? '0').toString();
+            final String callerName = (message.data['caller_name'] ?? message.data['title'] ?? 'Biteboxx Caller').toString();
+            final String? roomId = message.data['room_id']?.toString();
+            Get.to(() => OnlineCallScreen(
+              orderId: orderId,
+              targetName: callerName,
+              isIncoming: true,
+              roomId: roomId,
+            ));
           }else{
             Get.toNamed(RouteHelper.getNotificationRoute(fromNotification: true));
           }
@@ -221,6 +248,13 @@ class NotificationHelper {
       return NotificationBodyModel(notificationType: NotificationType.unblock);
     }else if(data['type'] == 'add_fund'){
       return NotificationBodyModel(notificationType: NotificationType.add_fund);
+    }else if(data['type'] == 'incoming_call'){
+      return NotificationBodyModel(
+        notificationType: NotificationType.incoming_call,
+        orderId: int.tryParse(data['order_id']?.toString() ?? ''),
+        name: (data['caller_name'] ?? data['title'])?.toString(),
+        type: 'incoming_call',
+      );
     }else {
       return NotificationBodyModel(notificationType: NotificationType.general);
     }

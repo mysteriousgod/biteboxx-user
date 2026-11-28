@@ -12,6 +12,8 @@ enum NotificationType{
   unblock,
   // ignore: constant_identifier_names
   add_fund,
+  // ignore: constant_identifier_names
+  incoming_call,
 }
 
 class NotificationBodyModel {
@@ -90,6 +92,8 @@ class NotificationBodyModel {
       return NotificationType.unblock;
     }else if(enumString == NotificationType.add_fund.toString()) {
       return NotificationType.add_fund;
+    }else if(enumString == NotificationType.incoming_call.toString()) {
+      return NotificationType.incoming_call;
     }
     return NotificationType.general;
   }
