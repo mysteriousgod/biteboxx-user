@@ -6,6 +6,9 @@ class Images {
   static const String spanish = 'assets/image/spanish.png';
   static const String bengali = 'assets/image/bangla.png';
   static const String hindi = 'assets/image/hindi.png';
+  static const String italian = 'assets/image/italian.png';
+  static const String dutch = 'assets/image/dutch.png';
+  static const String german = 'assets/image/german.png';
   static const String call = 'assets/image/call.png';
   static const String checked = 'assets/image/checked.png';
   static const String english = 'assets/image/english.png';
