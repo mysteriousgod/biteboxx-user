@@ -506,13 +506,18 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
   }
 
   Future<void> zoomToFit(GoogleMapController? controller, LatLngBounds? bounds, LatLng centerBounds, {double padding = 0.5}) async {
+    if (controller == null || bounds == null) return;
     bool keepZoomingOut = true;
+    int iterations = 0;
+    const int maxIterations = 25;
 
-    while(keepZoomingOut) {
-      final LatLngBounds screenBounds = await controller!.getVisibleRegion();
-      if(fits(bounds!, screenBounds)){
+    while(keepZoomingOut && iterations < maxIterations) {
+      iterations++;
+      final LatLngBounds screenBounds = await controller.getVisibleRegion();
+      final double currentZoom = await controller.getZoomLevel();
+      if(fits(bounds, screenBounds) || currentZoom <= 5.0){
         keepZoomingOut = false;
-        final double zoomLevel = await controller.getZoomLevel() - padding;
+        final double zoomLevel = (currentZoom - padding).clamp(5.0, 18.0);
         controller.moveCamera(CameraUpdate.newCameraPosition(CameraPosition(
           target: centerBounds,
           zoom: zoomLevel,
@@ -521,8 +526,7 @@ class OrderTrackingScreenState extends State<OrderTrackingScreen> with WidgetsBi
         break;
       }
       else {
-        // Zooming out by 0.1 zoom level per iteration
-        final double zoomLevel = await controller.getZoomLevel() - 0.1;
+        final double zoomLevel = (currentZoom - 0.3).clamp(5.0, 18.0);
         controller.moveCamera(CameraUpdate.newCameraPosition(CameraPosition(
           target: centerBounds,
           zoom: zoomLevel,

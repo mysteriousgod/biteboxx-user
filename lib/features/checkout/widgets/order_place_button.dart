@@ -72,7 +72,7 @@ class OrderPlaceButton extends StatelessWidget {
             buttonText: 'place_order'.tr,
             radius: Dimensions.radiusDefault,
             isLoading: checkoutController.isLoading,
-            onPressed: checkoutController.isDistanceLoading ? null : () {
+            onPressed: (checkoutController.isDistanceLoading || checkoutController.isLoading) ? null : () {
           DateTime scheduleStartDate = _processScheduleStartDate();
           DateTime scheduleEndDate = _processScheduleEndDate();
           bool isAvailable = _checkAvailability(scheduleStartDate, scheduleEndDate);

@@ -66,7 +66,13 @@ class OrderDetailsScreenState extends State<OrderDetailsScreen> with WidgetsBind
   @override
   void didChangeAppLifecycleState(final AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      Get.find<OrderController>().callTrackOrderApi(orderModel: Get.find<OrderController>().trackModel!, orderId: widget.orderId.toString(), contactNumber: widget.contactNumber);
+      final orderCtrl = Get.find<OrderController>();
+      final trackModel = orderCtrl.trackModel;
+      if (trackModel != null) {
+        orderCtrl.callTrackOrderApi(orderModel: trackModel, orderId: widget.orderId.toString(), contactNumber: widget.contactNumber);
+      } else {
+        orderCtrl.trackOrder(widget.orderId.toString(), null, false, contactNumber: widget.contactNumber);
+      }
     }else if(state == AppLifecycleState.paused){
       Get.find<OrderController>().cancelTimer();
     }

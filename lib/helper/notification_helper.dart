@@ -108,8 +108,13 @@ class NotificationHelper {
       }else {
         NotificationHelper.showNotification(message, flutterLocalNotificationsPlugin);
         if(Get.find<AuthController>().isLoggedIn()) {
-          Get.find<OrderController>().getRunningOrders(1);
-          Get.find<OrderController>().getHistoryOrders(1);
+          final orderCtrl = Get.find<OrderController>();
+          orderCtrl.getRunningOrders(1);
+          orderCtrl.getHistoryOrders(1);
+          final pushOrderId = message.data['order_id']?.toString();
+          if (pushOrderId != null && pushOrderId.isNotEmpty && orderCtrl.trackModel?.id?.toString() == pushOrderId) {
+            orderCtrl.trackOrder(pushOrderId, null, false);
+          }
           Get.find<NotificationController>().getNotificationList(true);
         }
       }

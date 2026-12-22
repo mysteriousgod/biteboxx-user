@@ -15,16 +15,10 @@ class DeliveredSuccessBannerWidget extends StatelessWidget {
       try {
         DateTime deliveredDate = DateTime.parse(order.delivered!);
         DateTime createdDate = DateTime.parse(order.createdAt!);
+        if (deliveredDate.isUtc) deliveredDate = deliveredDate.toLocal();
+        if (createdDate.isUtc) createdDate = createdDate.toLocal();
         int diff = deliveredDate.difference(createdDate).inMinutes;
-        if (diff > 0) return diff;
-      } catch (_) {}
-    }
-    if (order.updatedAt != null && order.createdAt != null) {
-      try {
-        DateTime deliveredDate = DateTime.parse(order.updatedAt!);
-        DateTime createdDate = DateTime.parse(order.createdAt!);
-        int diff = deliveredDate.difference(createdDate).inMinutes;
-        if (diff > 0) return diff;
+        if (diff > 0 && diff < 720) return diff;
       } catch (_) {}
     }
     return null;

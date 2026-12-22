@@ -517,12 +517,13 @@ class _TrackDetailsViewState extends State<TrackDetailsView> {
 
   DateTime? _parseDateTime(String? raw) {
     if (raw == null || raw.trim().isEmpty) return null;
+    final trimmed = raw.trim();
     try {
-      final parsed = DateTime.tryParse(raw.trim());
+      final parsed = DateTime.tryParse(trimmed);
       if (parsed != null) {
-        return raw.contains('Z') || raw.contains('+') ? parsed.toLocal() : parsed;
+        return parsed.isUtc ? parsed.toLocal() : parsed;
       }
-      return DateFormat('yyyy-MM-dd HH:mm:ss').tryParse(raw.trim());
+      return DateFormat('yyyy-MM-dd HH:mm:ss').tryParse(trimmed);
     } catch (_) {
       return null;
     }
