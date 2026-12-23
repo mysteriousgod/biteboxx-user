@@ -78,6 +78,7 @@ class PaymentFailedDialog extends StatelessWidget {
                 buttonText: 'view_order_details'.tr.isNotEmpty ? 'view_order_details'.tr : 'View Order & Pay Later',
                 onPressed: () {
                   if (orderID != null && orderID!.isNotEmpty) {
+                    Get.find<CartController>().clearCartList();
                     Get.offAllNamed(RouteHelper.getOrderDetailsRoute(int.tryParse(orderID!), contactNumber: contactPersonNumber));
                   } else {
                     Get.offAllNamed(RouteHelper.getInitialRoute());
@@ -88,6 +89,10 @@ class PaymentFailedDialog extends StatelessWidget {
               const SizedBox(height: Dimensions.paddingSizeSmall),
               !orderController.isCancelLoading ? TextButton(
                 onPressed: () {
+                  if (orderID == null || orderID!.isEmpty) {
+                    Get.offAllNamed(RouteHelper.getInitialRoute());
+                    return;
+                  }
                   Get.find<OrderController>().cancelOrder(int.parse(orderID!), 'Digital payment issue').then((success) {
                     if(success) {
                       Get.offAllNamed(RouteHelper.getInitialRoute());

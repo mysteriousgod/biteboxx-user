@@ -1,4 +1,5 @@
 import 'package:stackfood_multivendor/features/auth/controllers/auth_controller.dart';
+import 'package:stackfood_multivendor/features/cart/controllers/cart_controller.dart';
 import 'package:stackfood_multivendor/features/order/controllers/order_controller.dart';
 import 'package:stackfood_multivendor/features/order/widgets/cancellation_dialogue.dart';
 import 'package:stackfood_multivendor/features/order/widgets/subscription_pause_dialog.dart';
@@ -137,6 +138,7 @@ class BottomViewWidget extends StatelessWidget {
                           orderController.switchToCOD(order.id.toString(), null).then((isSuccess) {
                             Get.back();
                             if(isSuccess) {
+                              Get.find<CartController>().clearCartList();
                               Get.back();
                             }
                           });
@@ -240,7 +242,7 @@ class BottomViewWidget extends StatelessWidget {
       ),
 
 
-      (!offlinePay && (order.orderStatus == 'failed' || cancelled) && !cod && Get.find<SplashController>().configModel!.cashOnDelivery!) ? Center(
+      (!offlinePay && order.orderStatus == 'failed' && order.paymentStatus != 'paid' && !cod && Get.find<SplashController>().configModel!.cashOnDelivery!) ? Center(
         child: Container(
           width: Dimensions.webMaxWidth,
           padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
@@ -256,6 +258,7 @@ class BottomViewWidget extends StatelessWidget {
                       orderController.switchToCOD(order.id.toString(), null).then((isSuccess) {
                         Get.back();
                         if(isSuccess) {
+                          Get.find<CartController>().clearCartList();
                           Get.back();
                         }
                       });
