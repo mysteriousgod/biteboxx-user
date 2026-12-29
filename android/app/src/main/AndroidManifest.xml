@@ -125,10 +125,10 @@
         android:label="BiteBoxx"
         android:name="${applicationName}"
         android:extractNativeLibs="true"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher">
         <meta-data android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyAubvGlINRYKLseOvU0KZBrF49WpeZ16BA"/>
+            android:value="${GOOGLE_MAPS_API_KEY}"/>
 
         <activity
             android:name=".MainActivity"

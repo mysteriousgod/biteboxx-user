@@ -56,6 +56,9 @@ android {
         ndk {
             abiFilters "arm64-v8a", "x86_64"
         }
+        manifestPlaceholders.putAll([
+            GOOGLE_MAPS_API_KEY: keystoreProperties['GOOGLE_MAPS_API_KEY'] ?: System.getenv('GOOGLE_MAPS_API_KEY') ?: ''
+        ])
     }
 
     packagingOptions {

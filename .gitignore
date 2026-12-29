@@ -150,6 +150,10 @@ Temporary Items
 .apdisk
 
 .env
+.env.*
+!.env.example
+assets/.env
+key.properties
 biteboxx-backend
 
 .claude/worktrees/
