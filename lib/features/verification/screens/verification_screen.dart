@@ -46,6 +46,7 @@ class VerificationScreen extends StatefulWidget {
 class VerificationScreenState extends State<VerificationScreen> {
   String? _number;
   String? _email;
+  String? _firebaseSession;
   Timer? _timer;
   int _seconds = 0;
   final ScrollController _scrollController = ScrollController();
@@ -55,18 +56,26 @@ class VerificationScreenState extends State<VerificationScreen> {
     super.initState();
 
     Get.find<VerificationController>().updateVerificationCode('', canUpdate: false);
+    _firebaseSession = widget.firebaseSession;
     if(widget.number != null && widget.number!.isNotEmpty) {
-      _number = widget.number!.startsWith('+') ? widget.number : '+${widget.number!.substring(1, widget.number!.length)}';
+      final raw = widget.number!;
+      _number = raw.startsWith('+') ? raw : (raw.startsWith(' ') ? '+${raw.trim()}' : '+${raw.trim()}');
     }
     _email = widget.email;
     _startTimer();
   }
 
   void _startTimer() {
+    _timer?.cancel();
     _seconds = 60;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       _seconds = _seconds - 1;
-      if(_seconds == 0) {
+      if(_seconds <= 0) {
+        _seconds = 0;
         timer.cancel();
         _timer?.cancel();
       }
@@ -172,9 +181,9 @@ class VerificationScreenState extends State<VerificationScreen> {
                         buttonText: 'verify'.tr,
                         isLoading: verificationController.isLoading || profileController.isLoading,
                         onPressed: verificationController.verificationCode.length < 6 ? null : () {
-                          if(widget.firebaseSession != null && widget.userModel == null) {
+                          if(_firebaseSession != null && widget.userModel == null) {
                             verificationController.verifyFirebaseOtp(
-                              phoneNumber: _number!, session: widget.firebaseSession!, loginType: widget.loginType,
+                              phoneNumber: _number!, session: _firebaseSession!, loginType: widget.loginType,
                               otp: verificationController.verificationCode, token: widget.token, isForgetPassPage: widget.fromForgetPassword,
                               isSignUpPage: widget.loginType == CentralizeLoginType.otp.name ? false : true,
                             ).then((value) {
@@ -242,8 +251,12 @@ class VerificationScreenState extends State<VerificationScreen> {
                   ),
                   TextButton(
                     onPressed: _seconds < 1 ? () async {
-                      if(widget.firebaseSession != null) {
+                      if(_firebaseSession != null) {
                         await Get.find<AuthController>().firebaseVerifyPhoneNumber(_number!, widget.token, widget.loginType, fromSignUp: widget.fromSignUp, canRoute: false);
+                        final updatedSession = Get.find<AuthController>().firebaseSession;
+                        if (updatedSession != null && updatedSession.isNotEmpty) {
+                          _firebaseSession = updatedSession;
+                        }
                         _startTimer();
                       } else {
                         _resendOtp();

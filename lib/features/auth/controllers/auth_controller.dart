@@ -235,6 +235,8 @@ class AuthController extends GetxController implements GetxService {
   }
 
   int? _forceResendingToken;
+  String? _firebaseSession;
+  String? get firebaseSession => _firebaseSession;
 
   /// Creates or returns a RecaptchaVerifier for web platform
   RecaptchaVerifier _getRecaptchaVerifier() {
@@ -367,6 +369,8 @@ class AuthController extends GetxController implements GetxService {
           forceResendingToken: _forceResendingToken,
           verificationCompleted: (PhoneAuthCredential credential) {
             debugPrint('===== Auto-verification completed =====');
+            _isLoading = false;
+            update();
           },
           verificationFailed: (FirebaseAuthException e) {
             _isLoading = false;
@@ -407,6 +411,7 @@ class AuthController extends GetxController implements GetxService {
 
             _isLoading = false;
             _forceResendingToken = resendToken;
+            _firebaseSession = vId;
             update();
 
             if(updateUserModel != null) {

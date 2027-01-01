@@ -52,7 +52,10 @@ class AuthRepo implements AuthRepoInterface<SignUpBodyModel> {
       }
       if(!GetPlatform.isWeb) {
         FirebaseMessaging.instance.subscribeToTopic(AppConstants.topic);
-        FirebaseMessaging.instance.subscribeToTopic('zone_${AddressHelper.getAddressFromSharedPref()!.zoneId}_customer');
+        final address = AddressHelper.getAddressFromSharedPref();
+        if (address != null && address.zoneId != null) {
+          FirebaseMessaging.instance.subscribeToTopic('zone_${address.zoneId}_customer');
+        }
         FirebaseMessaging.instance.subscribeToTopic(AppConstants.maintenanceModeTopic);
       }
     }

@@ -66,7 +66,7 @@ class _SignInViewState extends State<SignInView> {
           countryDialCode: _countryDialCode,
           onCountryChanged: (CountryCode countryCode) => _countryDialCode = countryCode.dialCode,
           onClickLoginButton: () {
-            _otpLogin(Get.find<AuthController>(), _countryDialCode!, CentralizeLoginType.otp);
+            _otpLogin(Get.find<AuthController>(), _countryDialCode ?? Get.find<AuthController>().countryDialCode, CentralizeLoginType.otp);
           },
         ),
       );
@@ -75,41 +75,43 @@ class _SignInViewState extends State<SignInView> {
 
   void _otpLogin(AuthController authController, String countryDialCode, CentralizeLoginType loginType) async {
     debugPrint('_otpLogin triggered');
+
+    // Validate form first before doing async phone validation or API calls
+    if (_formKeyLogin?.currentState == null || !_formKeyLogin!.currentState!.validate()) {
+      debugPrint('Form validation failed');
+      return;
+    }
+
     String phone = _otpPhoneController.text.trim();
     String numberWithCountryCode = countryDialCode + phone;
-    
+
     // Normalize phone number for comparison
-    String normalizedNumber = numberWithCountryCode.replaceAll(' ', '');
-    debugPrint('Validating phone number: $numberWithCountryCode');
-    
+    String normalizedNumber = numberWithCountryCode.replaceAll(RegExp(r'\s+'), '');
+    debugPrint('Validating phone number: $normalizedNumber');
+
     bool isTestNumber = (normalizedNumber == '+911234567890');
     PhoneValid phoneValid;
-    
+
     if (isTestNumber) {
-       debugPrint('Bypassing validation for Test Number');
-       phoneValid = PhoneValid(isValid: true, countryCode: countryDialCode, phone: normalizedNumber);
+      debugPrint('Bypassing validation for Test Number');
+      phoneValid = PhoneValid(isValid: true, countryCode: countryDialCode, phone: normalizedNumber);
     } else {
-       phoneValid = await CustomValidator.isPhoneValid(numberWithCountryCode);
+      phoneValid = await CustomValidator.isPhoneValid(normalizedNumber);
     }
-    
+
     // Update the phone number to the one returned by validator (or the normalized test number)
     if (phoneValid.isValid) {
       numberWithCountryCode = phoneValid.phone;
     }
 
     try {
-      // Validate form first
-      if (!_formKeyLogin!.currentState!.validate()) {
-          debugPrint('Form validation failed');
-          return;
-      }
-      
       if (!phoneValid.isValid) {
         debugPrint('Invalid phone number validation for: $numberWithCountryCode');
         showCustomSnackBar('invalid_phone_number'.tr);
         return;
       }
-      
+
+      _otpPhoneFocus.unfocus();
       debugPrint('Calling authController.otpLogin...');
       try {
         ResponseModel response = await authController.otpLogin(
@@ -119,11 +121,11 @@ class _SignInViewState extends State<SignInView> {
           verified: '',
           alreadyInApp: widget.backFromThis,
         );
-        
+
         debugPrint('authController.otpLogin returned: ${response.message}');
         if (response.isSuccess) {
           debugPrint('OTP Login Success: ${response.message}');
-          _processOtpSuccessSetup(response, authController, phone, countryDialCode);
+          _processOtpSuccessSetup(response, authController, phone, countryDialCode, numberWithCountryCode);
         } else {
           debugPrint('OTP Login Failed: ${response.message}');
           String msgLower = (response.message ?? '').toLowerCase();
@@ -195,7 +197,7 @@ class _SignInViewState extends State<SignInView> {
     );
   }
 
-  void _processOtpSuccessSetup(ResponseModel response, AuthController authController, String phone, String countryDialCode) async {
+  void _processOtpSuccessSetup(ResponseModel response, AuthController authController, String phone, String countryDialCode, String normalizedPhone) async {
     if (authController.isActiveRememberMeForOtp) {
       authController.saveUserNumberAndPassword(number: '', password: '', countryCode: countryDialCode, otpPoneNumber: phone);
     } else {
@@ -204,9 +206,9 @@ class _SignInViewState extends State<SignInView> {
     if (GetPlatform.isWeb && response.authResponseModel == null) {
       await Get.find<FavouriteController>().getFavouriteList();
     }
-    if (response.authResponseModel != null && !response.authResponseModel!.isPhoneVerified!) {
-      // Always use Firebase Phone Auth for OTP verification
-      Get.find<AuthController>().firebaseVerifyPhoneNumber(countryDialCode + phone, '', CentralizeLoginType.otp.name, fromSignUp: true);
+    if (response.authResponseModel != null && !(response.authResponseModel!.isPhoneVerified ?? false)) {
+      // Always use normalized phone number for Firebase Phone Auth
+      Get.find<AuthController>().firebaseVerifyPhoneNumber(normalizedPhone, '', CentralizeLoginType.otp.name, fromSignUp: true);
     } else {
       if (widget.backFromThis) {
         if (ResponsiveHelper.isDesktop(Get.context)) {

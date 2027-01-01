@@ -143,7 +143,8 @@ class VerificationRepo implements VerificationRepoInterface{
           currentAddressModel?.longitude
         );
       }
-      return ResponseModel(true, response.body["message"], authResponseModel: authResponse);
+      final message = response.body is Map ? (response.body["message"]?.toString() ?? '') : '';
+      return ResponseModel(true, message, authResponseModel: authResponse);
     } else {
       return ResponseModel(false, response.statusText);
     }

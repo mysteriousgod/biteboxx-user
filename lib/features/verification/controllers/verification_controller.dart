@@ -90,7 +90,8 @@ class VerificationController extends GetxController implements GetxService {
     try {
       ResponseModel responseModel = await verificationServiceInterface.verifyFirebaseOtp(phoneNumber: phoneNumber, session: session, otp: otp, loginType: loginType, token: token, isSignUpPage: isSignUpPage, isForgetPassPage: isForgetPassPage).timeout(const Duration(seconds: 30));
 
-      if (responseModel.isSuccess && isSignUpPage && !isForgetPassPage) {
+      if (responseModel.isSuccess && !isForgetPassPage &&
+          (isSignUpPage || (responseModel.authResponseModel?.isExistUser == null && (responseModel.authResponseModel?.isPersonalInfo ?? false)))) {
         await Get.find<ProfileController>().getUserInfo();
       }
       _isLoading = false;
