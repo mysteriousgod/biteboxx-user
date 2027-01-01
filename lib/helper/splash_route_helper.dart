@@ -1,8 +1,6 @@
 
 import 'package:get/get.dart';
 import 'package:stackfood_multivendor/features/auth/controllers/auth_controller.dart';
-import 'package:stackfood_multivendor/features/countdown/controllers/countdown_controller.dart';
-import 'package:stackfood_multivendor/features/countdown/views/countdown_view.dart';
 import 'package:stackfood_multivendor/features/favourite/controllers/favourite_controller.dart';
 import 'package:stackfood_multivendor/features/notification/domain/models/notification_body_model.dart';
 import 'package:stackfood_multivendor/features/splash/controllers/splash_controller.dart';
@@ -21,16 +19,7 @@ void route({required NotificationBodyModel? notificationBody, required DeepLinkB
   } else if (Get.currentRoute.contains(RouteHelper.update) && !isInMaintenance) {
     Get.offNamed(RouteHelper.getInitialRoute());
   } else if (!isInMaintenance) {
-    // Check countdown launch status (for all platforms: web, iOS, Android)
-    final countdownController = Get.find<CountdownController>();
-    
-    // Show countdown if not yet launched
-    if (!countdownController.countdownModel.isLaunched) {
-      Get.off(() => const CountdownView());
-    } else {
-      // App has launched, proceed with normal navigation
-      _handleNavigation(notificationBody, linkBody);
-    }
+    _handleNavigation(notificationBody, linkBody);
   }
 }
 

@@ -5,6 +5,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:permission_handler/permission_handler.dart';
+import 'package:url_launcher/url_launcher_string.dart';
 import 'package:stackfood_multivendor/common/widgets/custom_button_widget.dart';
 import 'package:stackfood_multivendor/common/widgets/custom_snackbar_widget.dart';
 import 'package:stackfood_multivendor/features/auth/controllers/auth_controller.dart';
@@ -38,7 +39,8 @@ class SecureCallingHelper {
     return '$visibleStart •••• •••$visibleEnd (Protected)';
   }
 
-  /// Initiates a secure masked call to protect customer identity from delivery partner / restaurant
+  /// Initiates a call (currently using standard mobile phone dialer).
+  /// Internet / WebRTC calling bottom sheet is commented out for now.
   static Future<void> initiateMaskedCall({
     required BuildContext context,
     required String orderId,
@@ -47,18 +49,32 @@ class SecureCallingHelper {
     required String targetName,
     String callerRole = 'customer',
   }) async {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => _MaskedCallBottomSheet(
-        orderId: orderId,
-        customerPhone: customerPhone,
-        targetPhone: targetPhone,
-        targetName: targetName,
-        callerRole: callerRole,
-      ),
-    );
+    final cleanPhone = (targetPhone ?? '').trim();
+    if (cleanPhone.isEmpty) {
+      showCustomSnackBar('cannot_make_call'.tr);
+      return;
+    }
+
+    final String telUrl = 'tel:$cleanPhone';
+    if (await canLaunchUrlString(telUrl)) {
+      await launchUrlString(telUrl, mode: LaunchMode.externalApplication);
+    } else {
+      showCustomSnackBar('cannot_make_call'.tr);
+    }
+
+    // Internet / online calling (WebRTC) disabled for now:
+    // showModalBottomSheet(
+    //   context: context,
+    //   isScrollControlled: true,
+    //   backgroundColor: Colors.transparent,
+    //   builder: (ctx) => _MaskedCallBottomSheet(
+    //     orderId: orderId,
+    //     customerPhone: customerPhone,
+    //     targetPhone: targetPhone,
+    //     targetName: targetName,
+    //     callerRole: callerRole,
+    //   ),
+    // );
   }
 }
 

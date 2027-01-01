@@ -46,11 +46,12 @@ class NotificationHelper {
           }else if(payload.notificationType == NotificationType.add_fund || payload.notificationType == NotificationType.referral_earn || payload.notificationType == NotificationType.CashBack){
             Get.toNamed(RouteHelper.getWalletRoute(fromNotification: true));
           }else if(payload.notificationType == NotificationType.incoming_call){
-            Get.to(() => OnlineCallScreen(
-              orderId: (payload.orderId ?? 0).toString(),
-              targetName: (payload.name != null && payload.name!.isNotEmpty) ? payload.name! : 'Biteboxx Caller',
-              isIncoming: true,
-            ));
+            // Internet / online calling disabled for now:
+            // Get.to(() => OnlineCallScreen(
+            //   orderId: (payload.orderId ?? 0).toString(),
+            //   targetName: (payload.name != null && payload.name!.isNotEmpty) ? payload.name! : 'Biteboxx Caller',
+            //   isIncoming: true,
+            // ));
           }else{
             Get.toNamed(RouteHelper.getNotificationRoute(fromNotification: true));
           }
@@ -96,15 +97,16 @@ class NotificationHelper {
       }else if(message.data['type'] == 'maintenance'){
       }else if(message.data['type'] == AppConstants.demoResetTopic){
       }else if(message.data['type'] == 'incoming_call'){
-        final String orderId = (message.data['order_id'] ?? message.data['room_id'] ?? '0').toString();
-        final String callerName = (message.data['caller_name'] ?? message.data['title'] ?? 'Biteboxx Caller').toString();
-        final String? roomId = message.data['room_id']?.toString();
-        Get.to(() => OnlineCallScreen(
-          orderId: orderId,
-          targetName: callerName,
-          isIncoming: true,
-          roomId: roomId,
-        ));
+        // Internet / online calling disabled for now:
+        // final String orderId = (message.data['order_id'] ?? message.data['room_id'] ?? '0').toString();
+        // final String callerName = (message.data['caller_name'] ?? message.data['title'] ?? 'Biteboxx Caller').toString();
+        // final String? roomId = message.data['room_id']?.toString();
+        // Get.to(() => OnlineCallScreen(
+        //   orderId: orderId,
+        //   targetName: callerName,
+        //   isIncoming: true,
+        //   roomId: roomId,
+        // ));
       }else {
         NotificationHelper.showNotification(message, flutterLocalNotificationsPlugin);
         if(Get.find<AuthController>().isLoggedIn()) {
@@ -133,15 +135,16 @@ class NotificationHelper {
           }else if(notificationBody.notificationType == NotificationType.add_fund || notificationBody.notificationType == NotificationType.referral_earn || notificationBody.notificationType == NotificationType.CashBack){
             Get.toNamed(RouteHelper.getWalletRoute(fromNotification: true));
           }else if(notificationBody.notificationType == NotificationType.incoming_call){
-            final String orderId = (message.data['order_id'] ?? message.data['room_id'] ?? '0').toString();
-            final String callerName = (message.data['caller_name'] ?? message.data['title'] ?? 'Biteboxx Caller').toString();
-            final String? roomId = message.data['room_id']?.toString();
-            Get.to(() => OnlineCallScreen(
-              orderId: orderId,
-              targetName: callerName,
-              isIncoming: true,
-              roomId: roomId,
-            ));
+            // Internet / online calling disabled for now:
+            // final String orderId = (message.data['order_id'] ?? message.data['room_id'] ?? '0').toString();
+            // final String callerName = (message.data['caller_name'] ?? message.data['title'] ?? 'Biteboxx Caller').toString();
+            // final String? roomId = message.data['room_id']?.toString();
+            // Get.to(() => OnlineCallScreen(
+            //   orderId: orderId,
+            //   targetName: callerName,
+            //   isIncoming: true,
+            //   roomId: roomId,
+            // ));
           }else{
             Get.toNamed(RouteHelper.getNotificationRoute(fromNotification: true));
           }
