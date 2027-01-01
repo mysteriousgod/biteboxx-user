@@ -77,7 +77,9 @@ class DashboardScreenState extends State<DashboardScreen> {
     ];
 
     Future.delayed(const Duration(seconds: 1), () {
-      setState(() {});
+      if (mounted) {
+        setState(() {});
+      }
     });
   }
 

@@ -12,6 +12,16 @@ class AuthService implements AuthServiceInterface{
   final AuthRepoInterface authRepoInterface;
   AuthService({required this.authRepoInterface});
 
+  String? _extractErrorCode(dynamic body) {
+    if (body is Map && body['errors'] is List && (body['errors'] as List).isNotEmpty) {
+      final first = (body['errors'] as List).first;
+      if (first is Map) {
+        return first['code']?.toString();
+      }
+    }
+    return null;
+  }
+
   @override
   Future<ResponseModel> registration(SignUpBodyModel signUpModel) async {
     Response response = await authRepoInterface.registration(signUpModel);
@@ -20,7 +30,7 @@ class AuthService implements AuthServiceInterface{
       await _updateHeaderFunctionality(authResponse, alreadyInApp: false);
       return ResponseModel(true, authResponse.token??'', authResponseModel: authResponse);
     } else {
-      return ResponseModel(false, response.statusText, code: response.body['errors'] != null ? response.body['errors'][0]['code'] : null);
+      return ResponseModel(false, response.statusText, code: _extractErrorCode(response.body));
     }
   }
 
@@ -32,7 +42,7 @@ class AuthService implements AuthServiceInterface{
       await _updateHeaderFunctionality(authResponse, alreadyInApp: alreadyInApp);
       return ResponseModel(true, authResponse.token??'', authResponseModel: authResponse);
     } else {
-      return ResponseModel(false, response.statusText, code: response.body['errors'] != null ? response.body['errors'][0]['code'] : null);
+      return ResponseModel(false, response.statusText, code: _extractErrorCode(response.body));
     }
   }
 
@@ -48,7 +58,7 @@ class AuthService implements AuthServiceInterface{
       await _updateHeaderFunctionality(authResponse, alreadyInApp: alreadyInApp);
       return ResponseModel(true, authResponse.token??'', authResponseModel: authResponse);
     } else {
-      return ResponseModel(false, response.statusText, code: response.body['errors'] != null ? response.body['errors'][0]['code'] : null);
+      return ResponseModel(false, response.statusText, code: _extractErrorCode(response.body));
     }
   }
 
@@ -60,12 +70,12 @@ class AuthService implements AuthServiceInterface{
       await _updateHeaderFunctionality(authResponse, alreadyInApp: alreadyInApp);
       return ResponseModel(true, authResponse.token??'', authResponseModel: authResponse);
     } else {
-      return ResponseModel(false, response.statusText, code: response.body['errors'] != null ? response.body['errors'][0]['code'] : null);
+      return ResponseModel(false, response.statusText, code: _extractErrorCode(response.body));
     }
   }
 
   Future<void> _updateHeaderFunctionality(AuthResponseModel authResponse, {bool alreadyInApp = false}) async {
-    if(authResponse.isEmailVerified! && authResponse.isPhoneVerified! && authResponse.isPersonalInfo! && authResponse.token != null && authResponse.isExistUser == null) {
+    if((authResponse.isEmailVerified ?? false) && (authResponse.isPhoneVerified ?? false) && (authResponse.isPersonalInfo ?? false) && authResponse.token != null && authResponse.isExistUser == null) {
       authRepoInterface.saveUserToken(authResponse.token??'', alreadyInApp: alreadyInApp);
       await authRepoInterface.updateToken();
       await authRepoInterface.clearGuestId();
@@ -110,7 +120,7 @@ class AuthService implements AuthServiceInterface{
       await _updateHeaderFunctionality(authResponse);
       return ResponseModel(true, authResponse.token??'', authResponseModel: authResponse);
     } else {
-      return ResponseModel(false, response.statusText, code: response.body['errors'] != null ? response.body['errors'][0]['code'] : null);
+      return ResponseModel(false, response.statusText, code: _extractErrorCode(response.body));
     }
   }
 

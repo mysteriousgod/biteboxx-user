@@ -290,6 +290,8 @@ class AuthController extends GetxController implements GetxService {
           phoneNumber: phoneNumber,
           verificationCompleted: (PhoneAuthCredential credential) {
             debugPrint('===== Auto-verification completed =====');
+            _isLoading = false;
+            update();
           },
           verificationFailed: (FirebaseAuthException e) {
             _isLoading = false;
